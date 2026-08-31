@@ -11,8 +11,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "fraud_aml_detection", "Nome do catálogo")
-CATALOG = dbutils.widgets.get("catalog")
+# MAGIC %run ../config
 
 # COMMAND ----------
 

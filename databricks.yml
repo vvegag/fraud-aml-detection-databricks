@@ -31,7 +31,7 @@ resources:
         - task_key: setup_catalog
           job_cluster_key: main_cluster
           notebook_task:
-            notebook_path: ./notebooks/00_setup/00_setup_catalog.py
+            notebook_path: ./01-Data-ingestion/00-Setup-catalog.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -40,7 +40,7 @@ resources:
           depends_on:
             - task_key: setup_catalog
           notebook_task:
-            notebook_path: ./notebooks/01_data_generation/01_generate_synthetic_data.py
+            notebook_path: ./01-Data-ingestion/01-Generate-synthetic-data.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -49,7 +49,7 @@ resources:
           depends_on:
             - task_key: generate_synthetic_data
           notebook_task:
-            notebook_path: ./notebooks/02_bronze/02_bronze_ingestion.py
+            notebook_path: ./01-Data-ingestion/02-Bronze-ingestion.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -58,7 +58,7 @@ resources:
           depends_on:
             - task_key: bronze_ingestion
           notebook_task:
-            notebook_path: ./notebooks/03_silver/03_silver_transactions.py
+            notebook_path: ./01-Data-ingestion/03-Silver-transactions.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -68,7 +68,7 @@ resources:
           depends_on:
             - task_key: silver_transactions
           notebook_task:
-            notebook_path: ./notebooks/04_gold_features/04_gold_fraud_features.py
+            notebook_path: ./02-Fraud-Detection-ML/04-Gold-fraud-features.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -77,7 +77,7 @@ resources:
           depends_on:
             - task_key: gold_fraud_features
           notebook_task:
-            notebook_path: ./notebooks/05_fraud_model/05_fraud_model_training_mlflow_uc.py
+            notebook_path: ./02-Fraud-Detection-ML/05-Fraud-model-training-mlflow-uc.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -86,7 +86,7 @@ resources:
           depends_on:
             - task_key: fraud_model_training
           notebook_task:
-            notebook_path: ./notebooks/06_fraud_monitoring/06_fraud_drift_monitoring.py
+            notebook_path: ./02-Fraud-Detection-ML/06-Fraud-drift-monitoring.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -97,7 +97,7 @@ resources:
           depends_on:
             - task_key: silver_transactions
           notebook_task:
-            notebook_path: ./notebooks/07_aml_graph/07_aml_graph_construction.py
+            notebook_path: ./03-AML-Network-Detection/07-AML-graph-construction.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -106,7 +106,7 @@ resources:
           depends_on:
             - task_key: aml_graph_construction
           notebook_task:
-            notebook_path: ./notebooks/07_aml_graph/08_aml_pattern_detection.py
+            notebook_path: ./03-AML-Network-Detection/08-AML-pattern-detection.py
             base_parameters:
               catalog: ${var.catalog}
 
@@ -115,7 +115,7 @@ resources:
           depends_on:
             - task_key: aml_pattern_detection
           notebook_task:
-            notebook_path: ./notebooks/08_aml_scoring/09_aml_risk_scoring_alerts.py
+            notebook_path: ./03-AML-Network-Detection/09-AML-risk-scoring-alerts.py
             base_parameters:
               catalog: ${var.catalog}
 

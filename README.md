@@ -30,47 +30,61 @@ Padrão medalhão (bronze/silver/gold) sobre Unity Catalog, com as duas trilhas
 divergindo a partir do silver:
 
 ```
-                         ┌─ 04 gold_fraud_features ─ 05 fraud_model_training ─ 06 fraud_drift_monitoring
-00 setup ─ 01 data_gen ─ 02 bronze ─ 03 silver ─┤
-                         └─ 07 aml_graph_construction ─ 08 aml_pattern_detection ─ 09 aml_risk_scoring_alerts
+                                              ┌─ 04-Gold-fraud-features ─ 05-Fraud-model-training ─ 06-Fraud-drift-monitoring
+00-Setup ─ 01-Generate-data ─ 02-Bronze ─ 03-Silver ─┤
+                                              └─ 07-AML-graph-construction ─ 08-AML-pattern-detection ─ 09-AML-risk-scoring-alerts
 ```
 
-- **00 · setup** — cria catálogo, schemas (`bronze`/`silver`/`gold`/`monitoring`) e volume de pouso.
-- **01 · geração de dados** — dados sintéticos com padrões de fraude de cartão
-  (`stolen_card`, `account_takeover`, `merchant_collusion`) e de rede AML
-  (`structuring`, `layering` fan-in/fan-out, `layering` em ciclo) injetados com
-  ground truth separado, usado só para avaliação.
-- **02 · bronze** — ingestão sem transformação de negócio, com metadados de proveniência.
-- **03 · silver** — dedup, validação, quarentena de registros rejeitados, conformação com dimensão de clientes.
-- **04 · gold (fraude)** — features de velocidade (janelas 1h/24h/7d) e desvio
-  comportamental, publicadas como Feature Table via `FeatureEngineeringClient`.
-- **05 · modelo de fraude** — XGBoost com `scale_pos_weight` para o desbalanceamento,
-  calibração isotônica, split temporal (evita vazamento), registro no **Unity
-  Catalog Model Registry** com padrão de alias `Champion`/`Challenger`.
-- **06 · monitoramento** — drift de feature via PSI, comparação Champion vs
-  Challenger em shadow mode — a lógica que sustentaria um lançamento seguro
-  (shadow → canary por hash de conta → promoção de alias) numa base de dezenas
-  de milhões de contas, sem redeploy de quem consome o modelo.
-- **07 · grafo AML** — contas como vértices, transferências como arestas
-  (GraphFrames); PageRank, grau de entrada/saída, componentes conectados.
-- **08 · detecção de padrão** — structuring/smurfing e conta de passagem via
-  window functions Spark; ciclos de layering via NetworkX sobre os componentes
-  conectados pequenos (já isolados no passo anterior).
-- **09 · score de risco AML** — combina sinais estruturais + tipologias
-  detectadas num score explicável por conta e numa fila de alertas priorizada
-  (candidatos a SAR), com avaliação contra o ground truth sintético.
+- **`config`** (raiz) — parametriza o catálogo Unity Catalog usado por todos os
+  notebooks (`%run ../config`), num único lugar.
+- **`00-Fraud-AML-detection-introduction-lakehouse`** (raiz) — ponto de entrada,
+  explica a arquitetura e aponta para cada etapa.
+- **`01-Data-ingestion/00-Setup-catalog`** — cria catálogo, schemas
+  (`bronze`/`silver`/`gold`/`monitoring`) e volume de pouso.
+- **`01-Data-ingestion/01-Generate-synthetic-data`** — dados sintéticos com
+  padrões de fraude de cartão (`stolen_card`, `account_takeover`,
+  `merchant_collusion`) e de rede AML (`structuring`, `layering`
+  fan-in/fan-out, `layering` em ciclo) injetados com ground truth separado,
+  usado só para avaliação.
+- **`01-Data-ingestion/02-Bronze-ingestion`** — ingestão sem transformação de negócio, com metadados de proveniência.
+- **`01-Data-ingestion/03-Silver-transactions`** — dedup, validação, quarentena de registros rejeitados, conformação com dimensão de clientes.
+- **`02-Fraud-Detection-ML/04-Gold-fraud-features`** — features de velocidade
+  (janelas 1h/24h/7d) e desvio comportamental, publicadas como Feature Table
+  via `FeatureEngineeringClient`.
+- **`02-Fraud-Detection-ML/05-Fraud-model-training-mlflow-uc`** — XGBoost com
+  `scale_pos_weight` para o desbalanceamento, calibração isotônica, split
+  temporal (evita vazamento), registro no **Unity Catalog Model Registry**
+  com padrão de alias `Champion`/`Challenger`.
+- **`02-Fraud-Detection-ML/06-Fraud-drift-monitoring`** — drift de feature via
+  PSI, comparação Champion vs Challenger em shadow mode — a lógica que
+  sustentaria um lançamento seguro (shadow → canary por hash de conta →
+  promoção de alias) numa base de dezenas de milhões de contas, sem redeploy
+  de quem consome o modelo.
+- **`03-AML-Network-Detection/07-AML-graph-construction`** — contas como
+  vértices, transferências como arestas (GraphFrames); PageRank, grau de
+  entrada/saída, componentes conectados.
+- **`03-AML-Network-Detection/08-AML-pattern-detection`** — structuring/smurfing
+  e conta de passagem via window functions Spark; ciclos de layering via
+  NetworkX sobre os componentes conectados pequenos (já isolados no passo
+  anterior).
+- **`03-AML-Network-Detection/09-AML-risk-scoring-alerts`** — combina sinais
+  estruturais + tipologias detectadas num score explicável por conta e numa
+  fila de alertas priorizada (candidatos a SAR), com avaliação contra o
+  ground truth sintético.
 
 ## Origem e atribuição
 
-A estrutura geral (padrão medalhão + Feature Store + MLflow/Unity Catalog Model
-Registry) foi inspirada no **Databricks Solution Accelerator "Lakehouse for
-FSI — Fraud Detection"** (dbdemos), notebook
+A estrutura geral — padrão medalhão + Feature Store + MLflow/Unity Catalog
+Model Registry, e também a organização em pastas numeradas na raiz
+(`01-Data-ingestion`, `02-...`) com um notebook de introdução e um `config`
+central no topo — foi inspirada no **Databricks Solution Accelerator
+"Lakehouse for FSI — Fraud Detection"** (dbdemos), notebook
 `00-FSI-fraud-detection-introduction-lakehouse`, que usei como referência de
-arquitetura ao planejar este projeto. Todo o código, os dados sintéticos, a
-trilha de AML em grafo (ausente do accelerator original), a calibração de
-probabilidade, o padrão de promoção Champion/Challenger e o monitoramento de
-drift foram implementados e estendidos de forma autoral — nenhum notebook foi
-copiado do demo.
+arquitetura e de convenção de projeto ao planejar este repositório. Todo o
+código, os dados sintéticos, a trilha de AML em grafo (ausente do accelerator
+original), a calibração de probabilidade, o padrão de promoção
+Champion/Challenger e o monitoramento de drift foram implementados e
+estendidos de forma autoral — nenhum notebook foi copiado do demo.
 
 ## Como rodar
 
@@ -85,23 +99,29 @@ databricks bundle deploy -t dev
 databricks bundle run fraud_aml_pipeline -t dev
 ```
 
-**Manual:** importe a pasta `notebooks/` para o Workspace e rode na ordem
-numérica — cada notebook expõe seus parâmetros via `dbutils.widgets` (o único
-obrigatório é `catalog`).
+**Manual:** importe a raiz do repositório para o Workspace e rode os notebooks
+na ordem numérica das pastas — o `config` é chamado automaticamente via
+`%run ../config` por cada um (só `01-Data-ingestion/00-Setup-catalog` declara
+seu próprio widget `catalog`, por ser o notebook que cria o catálogo).
 
 ## Estrutura
 
 ```
-notebooks/
-  00_setup/                  criação de catálogo/schemas/volume
-  01_data_generation/        geração de dados sintéticos (fraude + AML)
-  02_bronze/                 ingestão
-  03_silver/                 limpeza e conformação
-  04_gold_features/          feature engineering — fraude
-  05_fraud_model/            treino, calibração, registro MLflow/UC
-  06_fraud_monitoring/       drift (PSI) e shadow mode Champion/Challenger
-  07_aml_graph/              construção do grafo + detecção de padrão
-  08_aml_scoring/            score de risco e fila de alertas AML
+00-Fraud-AML-detection-introduction-lakehouse.py   ponto de entrada / visão geral
+config.py                                          catálogo Unity Catalog, %run pelos demais
+01-Data-ingestion/
+  00-Setup-catalog.py        criação de catálogo/schemas/volume
+  01-Generate-synthetic-data.py  geração de dados sintéticos (fraude + AML)
+  02-Bronze-ingestion.py     ingestão
+  03-Silver-transactions.py  limpeza e conformação
+02-Fraud-Detection-ML/
+  04-Gold-fraud-features.py  feature engineering — fraude
+  05-Fraud-model-training-mlflow-uc.py  treino, calibração, registro MLflow/UC
+  06-Fraud-drift-monitoring.py  drift (PSI) e shadow mode Champion/Challenger
+03-AML-Network-Detection/
+  07-AML-graph-construction.py  construção do grafo
+  08-AML-pattern-detection.py   detecção de padrão (structuring/layering)
+  09-AML-risk-scoring-alerts.py score de risco e fila de alertas AML
 databricks.yml                Asset Bundle: job com as duas trilhas em paralelo após o silver
 requirements.txt              dependências para lint/IDE local (não para o cluster)
 ```

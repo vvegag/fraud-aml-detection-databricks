@@ -20,9 +20,11 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "fraud_aml_detection", "Nome do catálogo")
+# MAGIC %run ../config
+
+# COMMAND ----------
+
 dbutils.widgets.text("model_name", "fraud_transaction_classifier", "Nome do modelo registrado")
-CATALOG = dbutils.widgets.get("catalog")
 MODEL_NAME = dbutils.widgets.get("model_name")
 FULL_MODEL_NAME = f"{CATALOG}.gold.{MODEL_NAME}"
 

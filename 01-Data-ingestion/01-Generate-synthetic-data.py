@@ -14,18 +14,20 @@
 # MAGIC    a priori, é o que o pipeline de AML tenta descobrir.
 # MAGIC
 # MAGIC Os dados são gravados como Parquet no volume de pouso (`raw_landing`), que o
-# MAGIC notebook `02_bronze_ingestion` lê como se fosse a fonte externa (arquivos
+# MAGIC notebook `02-Bronze-ingestion` lê como se fosse a fonte externa (arquivos
 # MAGIC largados por um sistema transacional).
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "fraud_aml_detection", "Nome do catálogo")
+# MAGIC %run ../config
+
+# COMMAND ----------
+
 dbutils.widgets.text("n_customers", "20000", "Nº de clientes")
 dbutils.widgets.text("n_transactions", "500000", "Nº de transações de cartão")
 dbutils.widgets.text("n_network_accounts", "3000", "Nº de contas na rede AML")
 dbutils.widgets.text("seed", "42", "Seed")
 
-CATALOG = dbutils.widgets.get("catalog")
 N_CUSTOMERS = int(dbutils.widgets.get("n_customers"))
 N_TXNS = int(dbutils.widgets.get("n_transactions"))
 N_NETWORK_ACCOUNTS = int(dbutils.widgets.get("n_network_accounts"))

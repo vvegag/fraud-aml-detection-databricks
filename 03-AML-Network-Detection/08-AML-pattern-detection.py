@@ -17,9 +17,11 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "fraud_aml_detection", "Nome do catálogo")
+# MAGIC %run ../config
+
+# COMMAND ----------
+
 dbutils.widgets.text("reporting_threshold", "10000", "Limiar de reporte (R$)")
-CATALOG = dbutils.widgets.get("catalog")
 REPORTING_THRESHOLD = float(dbutils.widgets.get("reporting_threshold"))
 
 # COMMAND ----------

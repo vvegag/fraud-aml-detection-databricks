@@ -2,8 +2,8 @@
 # MAGIC %md
 # MAGIC # 09 · AML — Score de risco por conta e fila de alertas (SAR-candidate)
 # MAGIC
-# MAGIC Combina os sinais estruturais do grafo (`07_aml_graph_construction`) com os
-# MAGIC padrões de tipologia detectados (`08_aml_pattern_detection`) num **score de
+# MAGIC Combina os sinais estruturais do grafo (`07-AML-graph-construction`) com os
+# MAGIC padrões de tipologia detectados (`08-AML-pattern-detection`) num **score de
 # MAGIC risco por conta** e numa tabela de alertas priorizada — o equivalente, na
 # MAGIC trilha de AML, ao "score do modelo" da trilha de fraude. A diferença
 # MAGIC deliberada: aqui o score é um **combinador de regras + sinais de rede
@@ -19,8 +19,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "fraud_aml_detection", "Nome do catálogo")
-CATALOG = dbutils.widgets.get("catalog")
+# MAGIC %run ../config
 
 # COMMAND ----------
 
