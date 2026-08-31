@@ -1,0 +1,125 @@
+bundle:
+  name: fraud-aml-detection
+
+variables:
+  catalog:
+    description: "Catálogo Unity Catalog usado por todo o pipeline"
+    default: fraud_aml_detection
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://<seu-workspace>.cloud.databricks.com
+
+resources:
+  jobs:
+    fraud_aml_pipeline:
+      name: "[${bundle.target}] Fraud & AML Detection Pipeline"
+
+      job_clusters:
+        - job_cluster_key: main_cluster
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 2
+            spark_conf:
+              spark.databricks.graphframes.enabled: "true"
+
+      tasks:
+        - task_key: setup_catalog
+          job_cluster_key: main_cluster
+          notebook_task:
+            notebook_path: ./notebooks/00_setup/00_setup_catalog.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: generate_synthetic_data
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: setup_catalog
+          notebook_task:
+            notebook_path: ./notebooks/01_data_generation/01_generate_synthetic_data.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: bronze_ingestion
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: generate_synthetic_data
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze/02_bronze_ingestion.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: silver_transactions
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: bronze_ingestion
+          notebook_task:
+            notebook_path: ./notebooks/03_silver/03_silver_transactions.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        # --- trilha fraude transacional (classificação tabular) ---
+        - task_key: gold_fraud_features
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: silver_transactions
+          notebook_task:
+            notebook_path: ./notebooks/04_gold_features/04_gold_fraud_features.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: fraud_model_training
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: gold_fraud_features
+          notebook_task:
+            notebook_path: ./notebooks/05_fraud_model/05_fraud_model_training_mlflow_uc.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: fraud_drift_monitoring
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: fraud_model_training
+          notebook_task:
+            notebook_path: ./notebooks/06_fraud_monitoring/06_fraud_drift_monitoring.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        # --- trilha AML (grafo) — roda em paralelo à trilha de fraude, ambas só
+        # dependem do silver, não uma da outra ---
+        - task_key: aml_graph_construction
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: silver_transactions
+          notebook_task:
+            notebook_path: ./notebooks/07_aml_graph/07_aml_graph_construction.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: aml_pattern_detection
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: aml_graph_construction
+          notebook_task:
+            notebook_path: ./notebooks/07_aml_graph/08_aml_pattern_detection.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: aml_risk_scoring
+          job_cluster_key: main_cluster
+          depends_on:
+            - task_key: aml_pattern_detection
+          notebook_task:
+            notebook_path: ./notebooks/08_aml_scoring/09_aml_risk_scoring_alerts.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+      schedule:
+        quartz_cron_expression: "0 0 3 * * ?"
+        timezone_id: "America/Sao_Paulo"
+        pause_status: PAUSED
