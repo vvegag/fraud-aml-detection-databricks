@@ -1,9 +1,8 @@
 # Fraud & AML Detection — Databricks Lakehouse
 
-Portfólio autoral construído para fechar um gap específico antes de assumir uma
-posição de **Data Scientist III (Segurança Corporativa)**, com foco em risco de
-crédito, fraude e PLDFT (Prevenção à Lavagem de Dinheiro e Financiamento ao
-Terrorismo), num banco que roda a stack de dados em Databricks.
+Portfólio autoral de ciência de dados aplicada a risco financeiro: detecção de
+fraude transacional e de lavagem de dinheiro (AML — Anti-Money Laundering),
+construído sobre a stack Databricks Lakehouse.
 
 ## Por que este projeto existe
 
